@@ -1,0 +1,7 @@
+* this is a new page created locally with emacs orgmode
+  hello there
+  I heard gh's org support is pretty good!
+** here are some sub-hears
+*** some more...
+**** yet more
+	 *and* /special/ ~text~ +formats+
