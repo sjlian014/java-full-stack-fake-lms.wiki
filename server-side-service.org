@@ -4,10 +4,10 @@
 ** files
    #+BEGIN_SRC java
 	 service
-		 ├── CourseService.java
-		 ├── MajorService.java
-		 ├── MinorService.java
-		 └── StudentService.java
+	 ├── CourseService.java
+	 ├── MajorService.java
+	 ├── MinorService.java
+	 └── StudentService.java
    #+END_SRC
 
 ** implementation
@@ -48,8 +48,8 @@
    layers until they get handle (by logic within the client).
 
    here I also employed the dto pattern by using the /CourseRequest/ object instead of the model
-   type that will be stored in the database. I didn't keep consistent this practice with /student/,
-   /majors/, and /minors/. It turns out to be a unfortunate mistake, since I ran into problems with
-   endless recursive queries as I tried to do object relationship mappings.
+   type that is stored in the database. I didn't keep consistent this practice with /student/,
+   /majors/, and /minors/. It turned out to be a unfortunate mistake, since I ran into problems with
+   endless self-referencial serialization as I tried to do object relationship mappings.
 
    next layer: *controller layer*

@@ -83,14 +83,15 @@
    layers design but they are reference throughout from within. There are some other packages like
    this such as ~jlms-client.exception~ that are not shown in the above diagram)
 
-   1) *dao*, or /data access object/: is the layer that abstracts away access to the db. it relies on /Spring Data JPA/ to achieve
-      that goal
-   2) *server-side service:* is the layer that does business logic. In this project it means perfroming the most basic validations (by
-      throwing exceptions) and bridge between the *dao* layer and the server-side controller layer
-   3) *server-side controller:* is the layer that make the data available to the outside world. It defines rest endpoint
-      mappings and has basic logic and policies on sending/receiving data.
-   4) *rest client:* is the layer that abstracts away the communication with the server and de-/serialize objects
-      from/to Json.
+   1) [[./dao.org][dao]], or /data access object/: is the layer that abstracts away access to the db. it relies on
+      /Spring Data JPA/ to achieve that goal
+   2) [[./server-side-service.org][server-side service]]: is the layer that does business logic. In this project it means
+      perfroming the most basic validations (by throwing exceptions) and bridge between the *dao*
+      layer and the server-side controller layer
+   3) *server-side controller:* is the layer that make the data available to the outside world. It
+      defines rest endpoint mappings and has basic logic and policies on sending/receiving data.
+   4) *rest client:* is the layer that abstracts away the communication with the server and
+      de-/serialize objects from/to Json.
    5) *client-side service:* is the layer where the local cached data is stored, this data is used by the next layer to
       present to the user. it acts like a proxy to the rest client layer and provides additional
       capabilities such as concurrency.

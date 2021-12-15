@@ -3,11 +3,11 @@
 
 ** files
    #+BEGIN_SRC text
-dao
-├── CourseRepository.java
-├── MajorRepository.java
-├── MinorRepository.java
-└── StudentRepository.java
+	 dao
+	 ├── CourseRepository.java
+	 ├── MajorRepository.java
+	 ├── MinorRepository.java
+	 └── StudentRepository.java
    #+END_SRC
 
 ** implementation
