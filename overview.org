@@ -98,6 +98,8 @@
    6) *client-side controller:* is the layer where data is turned into a form that can be consumed and modified by the user,
       and the update is send down the whole chain of layers to ther database.
 
+** TODO project structure
+   
 ** non-essential information
 *** vision vs final product
 	My original vision for this project was to make a simple but functional /learning management
@@ -111,9 +113,9 @@
 	supports fetching students/majors/minors as well as updatin and creating new students.
 	  
 *** facts and stats (that nobody cares about)
-	1) *jlms-server*
+	+ *jlms-server*
 	| files | lines (code only) |
 	|    26 |              1126 |
-	2) *jlms-client*
+	+ *jlms-client*
 	| files | lines (code only) |
 	|    42 |              2785 |

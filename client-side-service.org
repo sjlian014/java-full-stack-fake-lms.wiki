@@ -1,0 +1,139 @@
+* client-side service layer
+  *this is the layer that handles concurrent operations and maintains the data used by the
+   (client-side) controller layer*
+
+** files
+   #+BEGIN_SRC text
+	 service
+	 ├── MajorService.java
+	 ├── MinorService.java
+	 ├── Service.java
+	 └── StudentService.java
+   #+END_SRC
+
+** implementation
+
+   like the last layer, the ~Service~ classes have one common super type ~Service.java~:
+   #+BEGIN_SRC java
+	 public abstract class Service<T> {
+
+		 private RestClient<T> source;
+		 private ReadOnlyObjectProperty<ObservableList<T>> dataStore =
+				 new SimpleObjectProperty<>(FXCollections.observableArrayList());
+
+		 public Service(ObjectProperty<ObservableList<T>> bindTarget, RestClient<T> source) {
+			 this.source = source;
+			 bindTarget.bind(dataStore);
+		 }
+
+		 public void asyncGetAll(Runnable callback) {
+			 dataStore.get().clear();
+			 Runnable task = () -> {
+				 try {
+					 var tmp = source.fetchAll();
+					 Platform.runLater(() -> {
+						 dataStore.get().addAll(tmp);
+						 callback.run();
+					 });
+				 } catch (UnfulfilledRequestException e) {
+					 e.printStackTrace();
+					 Platform.runLater(() -> {
+						 new ConfirmDialogBuilder().setAlertType(Alert.AlertType.ERROR)
+								 .setTitle("Error!")
+								 .setHeaderText("An error has occurred while trying to fetch data from the server!")
+								 .setContentText(e.prettyMessage())
+								 .buildAndShow();
+					 });
+				 }
+			 };
+
+			 App.executor.execute(task);
+		 }
+
+		 public void asyncPostOne(T obj2p, Consumer<T> callbackWithReturnedData) {
+			 Runnable task = () -> {
+				 try {
+					 var returnedObject = source.postOne(obj2p);
+					 Platform.runLater(() -> callbackWithReturnedData.accept(returnedObject));
+				 } catch (UnfulfilledRequestException e) {
+					 e.printStackTrace();
+					 Platform.runLater(() -> {
+						 new ConfirmDialogBuilder().setAlertType(Alert.AlertType.ERROR)
+								 .setTitle("Error!")
+								 .setHeaderText("An error has occurred while trying to upload submit data to the server!")
+								 .setContentText(e.prettyMessage())
+								 .buildAndShow();
+					 });
+				 }
+			 };
+
+			 App.executor.execute(task);
+		 }
+
+		 public String getPathToURI() {
+			 return source.getRootEndPoint();
+		 }
+	 }
+   #+END_SRC
+
+   and like the ~RestClient~ family, the super class houses all the implementation. The concrete
+   ~Service~ class for student ~StudentService~ looks like this:
+   #+BEGIN_SRC java
+	 public class StudentService extends Service {
+		 private StudentClient source = new StudentClient(); // TODO clean up this - no longer needed
+		 private ReadOnlyObjectProperty<ObservableList<Student>> students =
+				 new SimpleObjectProperty<>(FXCollections.observableArrayList());
+
+		 public StudentService(ObjectProperty<ObservableList<Student>> bindTarget) {
+			 super(bindTarget, new StudentClient()); 
+			 // bindTarget.bind(students);
+		 }
+	}
+   #+END_SRC
+
+   the ~Service~ classes acheive concurrency with the java built-in ~ExecutorService~ class. It
+   should be noted that concurrency is better achieved with the built-in async functionality of
+   ~HttpClient~ used by the ~RestClient~ classes of the lower level since it is integrated and
+   optimized. But at the time of writting ~RestClient~'s, I didn't know how to write async code.
+
+   everytime a update comes in, the ~Service~ classes will update their ~datastore~, which is made a
+   available to the higher layer through the binding functionality provided by /javafx/.
+
+   in case a ~Service~ class encounters a ~UnfulfilledRequestException~ (which is thrown when a
+   request is not fulfilled by the server, can be found in the ~exception~ package in the client) it
+   is also responsible for showing an error dialog about the expection, drawing the content from the
+   ~.prettyMessage()~ method of the custom exception:
+   #+BEGIN_SRC java
+	 public String prettyMessage() {
+		 String template = """
+						 Request: %s
+						 body: 
+
+						 %s
+
+						 Response: %s
+						 headers: %s
+						 body:
+
+						 %s
+
+						 Internal Message:
+
+						 %s
+
+						 """;
+
+		 return template.formatted(
+				 request, requestBody.orElse("no body (expected)"), // could be null
+				 response, response.headers().map().toString(), response.body(),
+				 getMessage()
+		 );
+	 }
+   #+END_SRC
+   which just informs the user about the request targer address/body, response address/headers/body,
+   and the error message.
+
+   additionally, the exposed api's of this layer generally also take in a callback which is
+   necessary to update the UI components since /javafx/ uses a single thread design.
+
+   the last layer: *client-side controller layer*

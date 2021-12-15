@@ -1,0 +1,231 @@
+* rest client layer
+  *this is the layer handles both the /deserialize and serialization of data/ and /communication
+  with the server/ *
+
+** files
+   #+BEGIN_SRC text 
+	 restclient
+	 ├── MajorClient.java
+	 ├── MajorSerializationEngine.java
+	 ├── MinorClient.java
+	 ├── MinorSerializationEngine.java
+	 ├── RestClient.java
+	 ├── SerializationEngine.java
+	 ├── StudentClient.java
+	 └── StudentSerializationEngine.java
+   #+END_SRC
+
+** implementation
+   this layer has two main responsiblities, and they are therefore split into two families of classes:
+
+*** RestClient
+	the ~RestClient~ classes provide the capability to communicate with the server. More
+	specifically, they can send http requests to the server and parse the responses gotten from
+	it. These classes also provide main api's that are consumed by the next layer
+
+	all concrete ~*Client~ classes are specific to a type and they all inherit from the generic
+	superclass ~RestClient.java~
+
+	~RestClient.java~:
+	#+BEGIN_SRC java
+	 public abstract class RestClient<T> {
+
+		 // private static RestClient defaultClient = new RestClient();
+		 protected final String serverUrl; // cached server url
+		 protected final Version httpVersion;
+		 protected final Duration timeout;
+		 protected HttpClient backend;
+		 protected final URI uri;
+		 protected final SerializationEngine<T> serializationEngine;
+
+		 protected RestClient(final String serverDomain, final int port, final HttpClient.Version httpVersion, Duration timeoutDuration, String pathToUri, SerializationEngine serializationEngine) {
+			 this.httpVersion = httpVersion;
+			 this.timeout = timeoutDuration;
+			 serverUrl = generateConnStr(serverDomain, port);
+			 this.uri = URI.create(serverUrl + pathToUri);
+			 this.serializationEngine = serializationEngine;
+			 backend = HttpClient.newBuilder().version(httpVersion).connectTimeout(timeoutDuration).build();
+		 }
+
+		 protected RestClient(String pathToUri, SerializationEngine serializationEngine) {
+			 this.httpVersion = Properties.RestClient.HTTP_VERSION;
+			 this.timeout = Properties.RestClient.TIMEOUT_DURATION;
+			 serverUrl = Properties.RestClient.SERVER_URL;
+			 this.uri = URI.create(serverUrl + pathToUri);
+			 this.serializationEngine = serializationEngine;
+			 backend = HttpClient.newBuilder().version(httpVersion).connectTimeout(timeout).build();
+		 }
+
+		 public SerializationEngine<T> getSerializationEngine() {
+			 return serializationEngine;
+		 }
+
+		 public List<T> fetchAll() throws UnfulfilledRequestException {
+			 var request = HttpRequest.newBuilder().uri(uri).GET().build();
+
+			 try {
+				 HttpResponse<String> response = backend.send(request, BodyHandlers.ofString());
+				 validateIfRequestIsFulfilled(request, response, null);
+				 return serializationEngine.deserializeMany(response.body());
+			 } catch (InterruptedException | IOException e) {
+				 handleException(e);
+			 }
+			 return null;
+		 }
+
+		 public T postOne(T obj) throws UnfulfilledRequestException {
+			 String serialized = serializationEngine.serializeOne(obj);
+			 var request = HttpRequest
+				 .newBuilder()
+				 .uri(uri)
+				 .headers("Content-Type", "application/json;charset=UTF-8")
+				 .POST(HttpRequest.BodyPublishers.ofString(serialized))
+				 .build();
+
+			 try {
+				 HttpResponse<String> response = backend.sendAsync(request, BodyHandlers.ofString()).get();
+				 validateIfRequestIsFulfilled(request, response, serialized);
+				 return serializationEngine.deserializeOne(response.body());
+			 } catch (InterruptedException | ExecutionException e) {
+				 handleException(e);
+			 }
+
+			 return null;
+		 }
+
+		 private final static String generateConnStr(String domain, int port) {
+			 return "http://" + domain + ":" + port;
+		 }
+
+		 public final String getRootEndPoint() {
+			 return uri.toString();
+		 }
+
+		 protected void handleException(Exception e) {
+			 // TODO proper exception handling
+			 // scream and die loudly
+			 System.out.println("[ERROR] failed to get/parse response from server! See stack trace for more info.");
+			 e.printStackTrace();
+			 System.exit(10);
+		 }
+
+		 public void validateIfRequestIsFulfilled(HttpRequest request, HttpResponse<String> response, String requestBody) throws UnfulfilledRequestException {
+			 if(response.statusCode() > 399 || response.statusCode() < 200) {
+				 System.out.println("[ERROR] unfulfilled request with the following response body: ");
+				 System.out.println(response.body());
+				 throw new UnfulfilledRequestException("a request was not fulfilled!", request, response, requestBody);
+			 }
+		 }
+
+	 }
+	 #+END_SRC
+
+	which enable ~StudnetClient.java~ and other sub-classes to be written like this:
+	#+BEGIN_SRC java
+	 public class StudentClient extends RestClient<Student> {
+
+		 public StudentClient() {
+			 super(Properties.RestClient.STUDENT_ENDPOINT_PATH, StudentSerializationEngine.getInstance());
+		 }
+
+	 }
+	 #+END_SRC
+
+	replace the type parameter, endpoint path, and ~SerializationEngine~, and you get a client for
+	another type
+
+	All the fucntionalities are implemented inside of the parent class. The main functionalities
+	pro by ~RestClient~ classes include:
+	1) retreive all information about one type(e.g. student) from the server
+	2) add or update a student
+	3) propagate errors upward as exception
+
+*** SerializationEngine
+	the ~SerializationEngine~ classes provide the capability to serialize/deserialize object to/from
+	Json. They are mainly used by ~RestClient~ classes to process the requests and responses, which
+	contain Json objects. They are also used occasionally outside
+
+	similarly, all concrete ~SerializationEngine~ classes are specific to a type and they all
+	inherit from the generic superclass ~SerializationEngine.java~
+
+	~SerializationEngine.java~:
+	#+BEGIN_SRC java
+	public abstract class SerializationEngine<T> {
+
+		protected static final ObjectMapper mapper = JsonMapper.builder().addModule(new JavaTimeModule()).build();
+
+		abstract public T deserializeOne(String json);
+
+		abstract public List<T> deserializeMany(String json);
+
+		abstract public String serializeOne(T obj);
+
+		public String serializeMany(List<T> obj) {
+			throw new InternalDesignConstraintException("serializeMany() is not implemented");
+		}
+
+		protected void handleException(Exception e) {
+			System.out.println("[ERROR] failed to serialize/deserialize obj.");
+			e.printStackTrace();
+			System.exit(10);
+		}
+
+	}
+	#+END_SRC
+
+	~StudentSerializationEngine~:
+	#+BEGIN_SRC java
+	public class StudentSerializationEngine extends SerializationEngine<Student> {
+
+		private static final StudentSerializationEngine instance = new StudentSerializationEngine();
+
+		private StudentSerializationEngine() {}
+
+		public static StudentSerializationEngine getInstance() {
+			return instance;
+		}
+
+		@Override
+		public Student deserializeOne(String json) {
+			try {
+				return mapper.readValue(json, Student.class);
+			} catch (JsonProcessingException e) {
+				handleException(e);
+			}
+			return null;
+		}
+
+		@Override
+		public List<Student> deserializeMany(String json) {
+			try {
+				return mapper.readValue(json, new TypeReference<List<Student>>(){});
+			} catch (JsonProcessingException e) {
+				handleException(e);
+			}
+			return null;
+		}
+
+		@Override
+		public String serializeOne(Student student) {
+			try {
+				return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(student);
+			} catch (JsonProcessingException e) {
+				handleException(e);
+			}
+			return null;
+		}
+
+	}
+	#+END_SRC
+
+	however, unlike the ~RestClient~ familiy of classes, the implementation lives in each concrete
+	sub-class, with the super class only providing the an unified interface, a common way to handle
+	exception (+which is to panic and exit with code 10+) and support for polymorphism.
+
+	the interface defined in ~SerializationEngine~, suggest that its subclasses provide ability to:
+	1) serialize one of a type
+	2) +serialize many of a type+ <- this is not support it turns there isn't a need for it
+	3) deserialize one of a type
+	4) deserialize many of a type
+
+	next layer: *client-side serivce layer*

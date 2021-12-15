@@ -1,4 +1,4 @@
-* server side service layer
+* server-side service layer
   *this is the layer that houses business logic*
 
 ** files
