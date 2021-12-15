@@ -1,0 +1,36 @@
+* dao layer
+  *this is the layer that abstracts away the logic used to access to the database*
+
+** files
+   #+BEGIN_SRC text
+dao
+├── CourseRepository.java
+├── MajorRepository.java
+├── MinorRepository.java
+└── StudentRepository.java
+   #+END_SRC
+
+** implementation
+   thanks to the power of Spring Data JPA, the implementation is really simple. take
+   /CourseRepository.java/ as an example:
+   #+BEGIN_SRC java
+@Repository
+public interface CourseRepository extends JpaRepository<Course, Long> {
+    public Optional<Course> findByName(String name);
+}
+   #+END_SRC
+
+   this is all that's needed! the /JpaRepository/ interface that /CourseRepository/ inherits from
+   provides most the api's along with correct default implementations needed to interact with the
+   database. Some of the provided api's include ~.findAll()~, ~.save(Course course)~, and
+   ~.deleteById(long id)~. in addition to those inherited api's, here I also defined a custom method
+   ~.findByName()~. JPA is smart enough to deduce what needs to be done from the name of the
+   method and I didn't need to write any actual implementation.
+   
+   (note that JpaRepository takes in two type parameters, where first is the type that is represented
+   in the database, and the second is the type of the primary key of said type.)
+   
+   all of the repository classes are very similar to this. They provide a foundation for the next
+   layer:  *the service layer*
+
+
