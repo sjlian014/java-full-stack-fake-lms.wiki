@@ -1,0 +1,48 @@
+* project overview
+** introduction
+   /java-full-stack-fake-lms/ (or /jlms/ for short) is the final project for my university Computer
+   Science course. The point of this project is to challenge myself and learn by doing. Although due
+   to the time/technical constraints I wasn't able to bring the project the state I envisioned at
+   the project, I still learned a lot about full stack development, server-client designs, and
+   complex application designs. This wiki serves both as the final report for my course and a guide
+   to whoever(if any) wnats to explore the source code of this project.
+
+** vision vs final product
+   My original vision for this project was to make a simple but fully featured learning management
+   system(lms) that manages not only students' enrollment information, but also the courses they
+   have, scheduling information, grades, has separate views for students and instructors, ability to
+   upload files, etc... And I wanted to achieve all of this with a restful backend and pure java
+   desktop frontend, both of which I have barely any experience in. I knew that I probably didn't
+   have time to do them all, but only actually doing it did I realize how big of a task it
+   is. Currently the project technically supports operations on students, majors, minors, and
+   courses, /through raw http requests/. And the frontend only supports fetching
+   students/majors/minors as well as updatin and creating new students.
+
+** design
+   The project is made up of two basic parts:
+   #+BEGIN_SRC text
+	 +-------------+
+	 |             |
+	 | jlms-server |
+	 |             |
+	 +-------------+
+	   ^         |
+	   |         |
+	 (http requests)
+	   |         |
+	   |         V
+	 +-------------+
+	 |             |
+	 | jlms-client |
+	 |             |
+	 +-------------+
+   #+END_SRC
+
+** facts and stats nobody cares about
+*** /jlms-server/
+	| files | lines (code only) |
+	|    26 |              1126 |
+*** /jlms-client/
+	| files | lines (code only) |
+	|    42 |              2785 |
+
