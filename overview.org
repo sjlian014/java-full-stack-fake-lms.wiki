@@ -4,29 +4,20 @@
    Science course. The point of this project is to challenge myself and learn by doing. Although due
    to the time/technical constraints I wasn't able to bring the project to he state I envisioned in
    the beginning, I still learned a lot about full stack development, server-client designs, and
-   complex application system designs nevertheless. This wiki serves both as the final report for my
-   course and a guide to whoever(if any) wnats to explore the source code of this project.
+   complex application system designs nevertheless. This wiki serves both as the final report on
+   this project for my uni course, and a guide for whoever(if any) wnats to explore the source code
+   of this project.
 
-** vision vs final product
-   My original vision for this project was to make a simple but fully featured learning management
-   system(lms) that manages not only students' enrollment information, but also the courses they
-   have, scheduling information, grades, has separate views for students and instructors, ability to
-   upload files, etc... And I wanted to achieve all of this with a restful backend and pure java
-   desktop frontend, both of which I have barely any experience in. I knew that I probably didn't
-   have time to do them all, but only actually doing it did I realize how big of a task it
-   is. Currently the project technically supports operations on students, majors, minors, and
-   courses, /through raw http requests/. And the frontend only supports fetching
-   students/majors/minors as well as updatin and creating new students.
 
 ** design
    The project is made up of two basic parts:
    1) *the server*, which is responsible for:
 	  + making data persist
 	  + universial access over the internet by (potentially) multiple users
-	  + providing a restful api, taking http requests, and updating its database accordingly
+	  + providing a restful api, handling http requests, and updating the database accordingly
 
    2) *the gui client*, which is responsible for:
-	  + providing friendly interface for the user with convient features
+	  + providing a friendly interface for users
 	  + taking in user input
 	  + translating input to requests and updating the server
 
@@ -86,26 +77,31 @@
    layers but they are referenced by them. There are some other packages like this such as
    ~jlms-client.exception~ that are not in the above diagram here)
 
-   1) *dao*, or /data access object/:
-	  is the layer that abstracts away access to the db. it relies on /Spring Data JPA/ to achieve
+   1) *dao*, or /data access object/: is the layer that abstracts away access to the db. it relies on /Spring Data JPA/ to achieve
       that goal
-   2) *server-side service:*
-	  is the layer that does business side logic. In this project it means perfroming the most basic validations (by
+   2) *server-side service:* is the layer that does business logic. In this project it means perfroming the most basic validations (by
       throwing exceptions) and bridge between the *dao* layer and the server-side controller layer
-   3) *server-side controller:*
-	  is the layer that make the data available to the outside world. It defines rest endpoint
+   3) *server-side controller:* is the layer that make the data available to the outside world. It defines rest endpoint
       mappings and has basic logic and policies on sending/receiving data.
-   4) *rest client:*
-	  is the layer that abstracts away the communication with the server and de-/serialize objects
+   4) *rest client:* is the layer that abstracts away the communication with the server and de-/serialize objects
       from/to Json.
-   5) *client-side service:*
-	  is the layer where the local cached data is stored, this data is used by the next layer to
+   5) *client-side service:* is the layer where the local cached data is stored, this data is used by the next layer to
       present to the user. it acts like a proxy to the rest client layer and provides additional
       capabilities such as concurrency.
-   6) *client-side controller:*
-	  is the layer where data is turned into a form that can be consumed and modified by the user,
+   6) *client-side controller:* is the layer where data is turned into a form that can be consumed and modified by the user,
       and the update is send down the whole chain of layers to ther database.
    A :: *model:*
+
+** vision vs final product
+   My original vision for this project was to make a simple but fully featured learning management
+   system(lms) that manages not only students' enrollment information, but also the courses they
+   have, scheduling information, grades, has separate views for students and instructors, ability to
+   upload files, etc... And I wanted to achieve all of this with a restful backend and pure java
+   desktop frontend, both of which I have barely any experience in. I knew that I probably didn't
+   have time to do them all, but only actually doing it did I realize how big of a task it
+   is. Currently the project technically supports operations on students, majors, minors, and
+   courses, /through raw http requests/. And the frontend only supports fetching
+   students/majors/minors as well as updatin and creating new students.
 	  
 ** facts and stats nobody cares about
 *** /jlms-server/
