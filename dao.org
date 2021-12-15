@@ -31,6 +31,4 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
    in the database, and the second is the type of the primary key of said type.)
    
    all of the repository classes are very similar to this. They provide a foundation for the next
-   layer:  *the service layer*
-
-
+   layer: [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/server-side-service][server-side service]]

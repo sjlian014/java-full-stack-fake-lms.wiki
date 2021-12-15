@@ -1,0 +1,75 @@
+* server side controller layer
+  *this is the layer that opens up endpoint on the web for clients to interact with*
+
+** files
+   #+BEGIN_SRC text
+	 controller
+	 ├── CourseController.java
+	 ├── MailingAddressController.java
+	 ├── MajorController.java
+	 ├── MinorController.java
+	 └── StudentController.java
+   #+END_SRC
+
+** implementation
+   this layer is mainly responsible for translating the information (which could come in various
+   forms) coming from the outside world and turning it into something the service layer can use to
+   either produce an answer or do some kind of action. Here is the controller for the /Course/
+   type:
+   
+   #+BEGIN_SRC java
+	 @RestController
+	 @RequestMapping(path = "courses")
+	 public class CourseController {
+
+		 private final CourseService courseService;
+
+		 @Autowired
+		 public CourseController(CourseService courseService) {
+			 this.courseService = courseService;
+		 }
+
+		 @GetMapping
+		 public List<Course> getAllCourses() {
+			 return courseService.getAll();
+		 }
+
+		 @PostMapping
+		 public Course postCourse(@RequestBody Course course) {
+			 return courseService.add(course);
+		 }
+
+		 @DeleteMapping(path = "{courseID}")
+		 public void deleteCourse(@PathVariable("courseID") Long id) {
+			 courseService.delete(id);
+		 }
+
+		 @PutMapping(path = "{courseID}")
+		 public Course updateCourse(@PathVariable("courseID") Long id, @RequestBody CourseRequest courseRequest) {
+			 return courseService.update(id, courseRequest);
+		 }
+
+	 }
+   #+END_SRC
+
+   in the above example each method of the controller class is mapped to a endpoint that can be
+   accessed with http requests. This is done with the ~@*Mapping~ annotations provided by Spring
+   Boot Web.
+
+   once a request is made against a particular endpoint, the corresponding method will be
+   invoked. The method signature and annotations together tell Spring boot exactly how a request
+   should be parsed and piped into the method. For example the ~updateCourse~ method takes in id as
+   a path variable, which is obtained from the path a request is sent to (for exampe, a request sent
+   to <server_url>/courses/152 would yield 152 as the id). In addition, it also takes in a
+   /CourseRequest/ object which is stated through the annotation ~@RequestBody~ to come from the
+   body of the request. Spring Boot recognizes it is an domain object and will attempt to
+   deserialize the request body into that type.
+
+   after the information has been parsed into the desired forms, Spring Boot will pass them as
+   arguments of the corresponding methods, which will in turn send those data downward.
+
+   in case of bad request(e.g. invalid path, mismatched request body), Spring Boot will throw an
+   Exception internally and send a error response back to the client (e.g. 404 not found).
+
+   next layer is going to be the consumer of this api's, and the lowerest layer of the frontend:
+   *rest client layer*

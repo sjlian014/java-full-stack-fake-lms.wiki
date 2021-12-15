@@ -83,9 +83,9 @@
    layers design but they are reference throughout from within. There are some other packages like
    this such as ~jlms-client.exception~ that are not shown in the above diagram)
 
-   1) [[./dao.org][dao]], or /data access object/: is the layer that abstracts away access to the db. it relies on
+   1) [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/server-side-service][dao]], or /data access object/: is the layer that abstracts away access to the db. it relies on
       /Spring Data JPA/ to achieve that goal
-   2) [[./server-side-service.org][server-side service]]: is the layer that does business logic. In this project it means
+   2) [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/server-side-service][server-side service]]: is the layer that does business logic. In this project it means
       perfroming the most basic validations (by throwing exceptions) and bridge between the *dao*
       layer and the server-side controller layer
    3) *server-side controller:* is the layer that make the data available to the outside world. It
