@@ -2,10 +2,10 @@
 ** introduction
    /java-full-stack-fake-lms/ (or /jlms/ for short) is the final project for my university Computer
    Science course. The point of this project is to challenge myself and learn by doing. Although due
-   to the time/technical constraints I wasn't able to bring the project the state I envisioned at
-   the project, I still learned a lot about full stack development, server-client designs, and
-   complex application designs. This wiki serves both as the final report for my course and a guide
-   to whoever(if any) wnats to explore the source code of this project.
+   to the time/technical constraints I wasn't able to bring the project to he state I envisioned in
+   the beginning, I still learned a lot about full stack development, server-client designs, and
+   complex application system designs nevertheless. This wiki serves both as the final report for my
+   course and a guide to whoever(if any) wnats to explore the source code of this project.
 
 ** vision vs final product
    My original vision for this project was to make a simple but fully featured learning management
@@ -20,6 +20,18 @@
 
 ** design
    The project is made up of two basic parts:
+   1) *the server*, which is responsible for:
+	  + making data persist
+	  + universial access over the internet by (potentially) multiple users
+	  + providing a restful api, taking http requests, and updating its database accordingly
+   2) *the gui client*, which is responsible for:
+	  + providing friendly interface for the user with convient features
+	  + taking in user input
+	  + translating input to requests and updating the server
+
+   the client and the servers can be seen as two dependent but separate systems. They communicate
+   with each other using http requests that contains java ojbects serialized into json format and
+   other (meta)information needed for an operation.
    #+BEGIN_SRC text
 	 +-------------+
 	 |             |
@@ -38,6 +50,39 @@
 	 +-------------+
    #+END_SRC
 
+   both systems have multiple responsibilities and most of them are require complex solutions. To
+   counter that, both systems employ a layered design to break up different concerns. Data and
+   changes start from the frontend, flows through all of these layers and eventually reach the db to
+   be stored. Here is a overview of all the layers:
+   #+BEGIN_SRC text
+	 /~~~~~~~~~~~~~\
+	 { database    }
+	 +-----^-------+--+------+--+
+	 1 dao |       |  A mod- | s|
+	 +-----|-------+  | el   | e|
+	 2 service     |  |      | r|
+	 +-----|-------+  +------+ v|
+	 3 controller  |  | util | e|
+	 +-----|-------+--+------+-r+
+		   |
+	 +-----|-------+--+------+--+
+	 4 rest client |  | mod- | c|
+	 +-----|-------+  | el   | l|
+	 5 service     |  |      | i|
+	 +-----|-------+  +------+ e|
+	 6 controller  |  B util | n|
+	 +-----|-------+--+------+-t+
+		   v
+		/(user)\
+   #+END_SRC
+
+   (note that model (type definitions) and util(satatic methods) exist outside of the operation
+   layers but they are referenced by them. There are some other packages like this such as
+   ~jlms-client.exception~ that are not in the above diagram here)
+
+   1) *dao*, or /data access object/:
+	  + 
+   A::*model*:
 ** facts and stats nobody cares about
 *** /jlms-server/
 	| files | lines (code only) |
