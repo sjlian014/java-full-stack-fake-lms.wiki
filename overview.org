@@ -8,22 +8,21 @@
    this project for my uni course, and a guide for whoever(if any) wnats to explore the source code
    of this project.
 
-
 ** design
    The project is made up of two basic parts:
-   1) *the server*, which is responsible for:
+   1) *the server* is responsible for:
 	  + making data persist
 	  + universial access over the internet by (potentially) multiple users
 	  + providing a restful api, handling http requests, and updating the database accordingly
 
-   2) *the gui client*, which is responsible for:
+   2) *the gui client* is responsible for:
 	  + providing a friendly interface for users
 	  + taking in user input
 	  + translating input to requests and updating the server
 
-   the client and the servers can be seen as two dependent but separate systems. They communicate
-   with each other using http requests that contains java ojbects serialized into json format and
-   other (meta)information needed for an operation.
+   the client and the servers can be seen as two separate but dependent systems. They communicate
+    using http requests that contains serialized ojbects and other metainformation needed for an
+    operation.
    #+BEGIN_SRC text
 	 +-------------+
 	 |             |
@@ -41,21 +40,28 @@
 	 |             |
 	 +-------------+
    #+END_SRC
-   the server uses the springboot framework to manage the http server, dependency injection, and db
-   access, data serialization, etc.
+   the server uses the springboot framework as a dependency to manage the http server, dependency
+   injection, and db access, data serialization, etc.
 
-   the client uses javafx to manage its gui, and jackson to serialize its data, [[https://github.com/xdrop/fuzzywuzzy][fuzzywuzzy]] by xdrop
-   for fuzzy searching, and apache commons because I forgot to remove it.
+   the client uses javafx to create its gui, jackson to serialize its data, a neat little package
+   [[https://github.com/xdrop/fuzzywuzzy][fuzzywuzzy]] by xdrop for fuzzy searching support, and apache commons to bloat up the size because
+   I forgot to remove it.
    
    both systems have multiple responsibilities and most of them are require complex solutions. To
-   counter that, both systems employ a layered design to break up different concerns. Data and
-   changes start from the frontend, flows through all of these layers and eventually reach the db to
-   be stored. Here is a overview of all the layers:
+   counter the complexity, both systems employ a layered design to break up different concerns. Data
+   and changes originate from user actions, flow through all of the layers, translated into
+   different forms along the steps, and eventually reach the db to be stored.
+
+   These layers take the form of java packages, and usually consists of many classes that deal with
+   diffent data types. Java interface, generics, and inheritance are sometimes used in these layers
+   to ensure maintainability, modularity, and code reusability.
+   
+   Here is a overview of all the layers:
    #+BEGIN_SRC text
 	 /~~~~~~~~~~~~~\
 	 { database    }
 	 +-----^-------+--+------+--+
-	 1 dao |       |  A mod- | s|
+	 1 dao |       |  | mod- | s|
 	 +-----|-------+  | el   | e|
 	 2 service     |  |      | r|
 	 +-----|-------+  +------+ v|
@@ -67,15 +73,15 @@
 	 +-----|-------+  | el   | l|
 	 5 service     |  |      | i|
 	 +-----|-------+  +------+ e|
-	 6 controller  |  B util | n|
+	 6 controller  |  | util | n|
 	 +-----|-------+--+------+-t+
 		   v
 		/(user)\
    #+END_SRC
 
-   (note that model (type definitions) and util(satatic methods) exist outside of the operation
-   layers but they are referenced by them. There are some other packages like this such as
-   ~jlms-client.exception~ that are not in the above diagram here)
+   (note that model (type definitions) and util(satatic methods) exist statically outside of the
+   layers design but they are reference throughout from within. There are some other packages like
+   this such as ~jlms-client.exception~ that are not shown in the above diagram)
 
    1) *dao*, or /data access object/: is the layer that abstracts away access to the db. it relies on /Spring Data JPA/ to achieve
       that goal
@@ -90,24 +96,23 @@
       capabilities such as concurrency.
    6) *client-side controller:* is the layer where data is turned into a form that can be consumed and modified by the user,
       and the update is send down the whole chain of layers to ther database.
-   A :: *model:*
 
-** vision vs final product
-   My original vision for this project was to make a simple but fully featured learning management
-   system(lms) that manages not only students' enrollment information, but also the courses they
-   have, scheduling information, grades, has separate views for students and instructors, ability to
-   upload files, etc... And I wanted to achieve all of this with a restful backend and pure java
-   desktop frontend, both of which I have barely any experience in. I knew that I probably didn't
-   have time to do them all, but only actually doing it did I realize how big of a task it
-   is. Currently the project technically supports operations on students, majors, minors, and
-   courses, /through raw http requests/. And the frontend only supports fetching
-   students/majors/minors as well as updatin and creating new students.
+** non-essential information
+*** vision vs final product
+	My original vision for this project was to make a simple but functional /learning management
+	system/(hence the name) that manages not only students' enrollment information, but also the
+	courses, instructors. I planed to have support for scheduling, grading, have separate views for
+	students and instructors, ability to upload files, etc... And I wanted to achieve all of this
+	with a restful backend and pure java desktop frontend, both of which I have barely any experience
+	in. I knew that I probably didn't have time to do them all, but only actually doing it did I
+	realize how big of a task it is. Currently the project technically supports operations on
+	students, majors, minors, and courses, /through raw http requests/. And the frontend only
+	supports fetching students/majors/minors as well as updatin and creating new students.
 	  
-** facts and stats nobody cares about
-*** /jlms-server/
+*** facts and stats (that nobody cares about)
+	1) *jlms-server*
 	| files | lines (code only) |
 	|    26 |              1126 |
-*** /jlms-client/
+	2) *jlms-client*
 	| files | lines (code only) |
 	|    42 |              2785 |
-
