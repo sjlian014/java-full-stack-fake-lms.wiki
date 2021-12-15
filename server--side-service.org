@@ -1,0 +1,55 @@
+* server-side service
+  *this is the layer that houses business logic*
+
+** files
+   #+BEGIN_SRC java
+	 service
+		 ├── CourseService.java
+		 ├── MajorService.java
+		 ├── MinorService.java
+		 └── StudentService.java
+   #+END_SRC
+
+** implementation
+   being the bridge between the /dao layer/ and the /controller layer/, the main responsibility of
+   the /service layer/ is to translate the requests that the /controller layer/ receives into
+   operations that retrieve data from the dao layer. Here is how that translation process looks
+   like:
+   #+BEGIN_SRC java
+    @Autowired
+    public CourseService(CourseRepository courseRepository) {
+        this.courseRepository = courseRepository;
+    }
+
+    public List<Course> getAll() {
+        return courseRepository.findAll();
+    }
+
+    public Course add(Course course) {
+        return courseRepository.save(course);
+    }
+
+    public void delete(Long id) {
+        courseRepository.deleteById(id);
+    }
+
+    @Transactional
+    public Course update(Long id, CourseRequest courseRequest) {
+        return courseRepository.findById(id).map(course-> {
+                course.setName(courseRequest.getName());
+                return course;
+            }).orElseThrow(()-> new IllegalStateException("specified course not found"));
+    }
+   #+END_SRC
+
+   there is notnnn that much going on, that's because this is a very simple project. All it does is to
+   update/return data in the data according to the arguments passed in. It also do the most basic
+   form of validation, and throws exceptions on errors. These exceptions will then travel down the
+   layers until they get handle (by logic within the client).
+
+   here I also employed the dto pattern by using the /CourseRequest/ object instead of the model
+   type that will be stored in the database. I didn't keep consistent this practice with /student/,
+   /majors/, and /minors/. It turns out to be a unfortunate mistake, since I ran into problems with
+   endless recursive queries as I tried to do object relationship mappings.
+
+   next layer: *controller layer*
