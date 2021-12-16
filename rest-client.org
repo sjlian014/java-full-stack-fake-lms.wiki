@@ -1,5 +1,5 @@
 * rest client layer
-  *this is the layer handles both the /deserialize and serialization of data/ and /communication
+  *this is the layer that handles both the /deserialize and serialization of data/ and /communication
   with the server/ *
 
 ** files
@@ -16,11 +16,11 @@
    #+END_SRC
 
 ** implementation
-   this layer has two main responsiblities, and they are therefore split into two families of classes:
+   this layer has two main concerns, which are separated into two families of classes:
 
 *** RestClient
 	the ~RestClient~ classes provide the capability to communicate with the server. More
-	specifically, they can send http requests to the server and parse the responses gotten from
+	specifically, they can send http requests to the server and parse the responses gotten back from
 	it. These classes also provide main api's that are consumed by the next layer
 
 	all concrete ~*Client~ classes are specific to a type and they all inherit from the generic
@@ -120,7 +120,7 @@
 	 }
 	 #+END_SRC
 
-	which enable ~StudnetClient.java~ and other sub-classes to be written like this:
+	which enables ~StudnetClient.java~ and other sub-classes to be written like this:
 	#+BEGIN_SRC java
 	 public class StudentClient extends RestClient<Student> {
 
@@ -135,10 +135,10 @@
 	another type
 
 	All the fucntionalities are implemented inside of the parent class. The main functionalities
-	pro by ~RestClient~ classes include:
-	1) retreive all information about one type(e.g. student) from the server
-	2) add or update a student
-	3) propagate errors upward as exception
+	provided by ~RestClient~ classes include:
+	1) retreiving all information about the type(e.g. student) from the server
+	2) add or update one of the type
+	3) propagate error responses upward as exceptions
 
 *** SerializationEngine
 	the ~SerializationEngine~ classes provide the capability to serialize/deserialize object to/from
@@ -218,9 +218,9 @@
 	}
 	#+END_SRC
 
-	however, unlike the ~RestClient~ familiy of classes, the implementation lives in each concrete
-	sub-class, with the super class only providing the an unified interface, a common way to handle
-	exception (+which is to panic and exit with code 10+) and support for polymorphism.
+	however, unlike the ~RestClient~ familiy of classes, most implementation lives in each concrete
+	sub-class, with the super class only providing an unified interface, a common way to handle
+	exception (+which is to panic and exit with code 10+) and the support for polymorphism.
 
 	the interface defined in ~SerializationEngine~, suggest that its subclasses provide ability to:
 	1) serialize one of a type

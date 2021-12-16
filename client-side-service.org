@@ -77,7 +77,7 @@
    #+END_SRC
 
    and like the ~RestClient~ family, the super class houses all the implementation. The concrete
-   ~Service~ class for student ~StudentService~ looks like this:
+   ~Service~ class for student ~StudentService.java~ looks like this:
    #+BEGIN_SRC java
 	 public class StudentService extends Service {
 		 private StudentClient source = new StudentClient(); // TODO clean up this - no longer needed
@@ -91,17 +91,17 @@
 	}
    #+END_SRC
 
-   the ~Service~ classes acheive concurrency with the java built-in ~ExecutorService~ class. It
-   should be noted that concurrency is better achieved with the built-in async functionality of
-   ~HttpClient~ used by the ~RestClient~ classes of the lower level since it is integrated and
-   optimized. But at the time of writting ~RestClient~'s, I didn't know how to write async code.
+   the ~Service~ classes acheive concurrency with Java's built-in ~ExecutorService~ class. It should
+   be noted that concurrency is better achieved with the built-in async functionality of
+   ~HttpClient~ used by the ~RestClient~ classes since it is integrated and optimized. But at the
+   time of writting ~RestClient~'s, I didn't know how to write code in async way.
 
-   everytime a update comes in, the ~Service~ classes will update their ~datastore~, which is made a
+   everytime a update comes in, the ~Service~ classes will update their ~datastore~, which is made
    available to the higher layer through the binding functionality provided by /javafx/.
 
    in case a ~Service~ class encounters a ~UnfulfilledRequestException~ (which is thrown when a
    request is not fulfilled by the server, can be found in the ~exception~ package in the client) it
-   is also responsible for showing an error dialog about the expection, drawing the content from the
+   is also responsible for showing an error dialogff about the expection, drawing the content from the
    ~.prettyMessage()~ method of the custom exception:
    #+BEGIN_SRC java
 	 public String prettyMessage() {
@@ -130,8 +130,8 @@
 		 );
 	 }
    #+END_SRC
-   which just informs the user about the request targer address/body, response address/headers/body,
-   and the error message.
+   (the pretty message contains request target address/body, response address/headers/body, and the
+   error message)
 
    additionally, the exposed api's of this layer generally also take in a callback which is
    necessary to update the UI components since /javafx/ uses a single thread design.

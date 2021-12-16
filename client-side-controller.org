@@ -61,19 +61,19 @@ controller
 
 	the scene can be separated two logical parts:
 	1) the unmanaged part: /list view of students/, /list operations/, /status area/, and /menu
-       bar/ belongs to this part
-	2) the editor area: a logical groupping of components that together do the task of editing(be it
-       create, modifying or viewing) a single student
+       bar/ belong to this part
+	2) the editor area: a logical groupping of components that together do the task of editing (be
+       it create, modifying or viewing) a single student
 
-	first we'll take a look at the unmanged part:
+	first we'll take a look at the unmanaged part:
 *** the list, the data, and the status area
-	The most prominent part of the unmanaged area is the student list view to the left of the
-	scene. It presents to the users a list of students and some buttons and components related to
+	The most prominent component of the unmanaged part is the student list view to the left of the
+	scene. It presents to the user a list of students and some buttons and components related to
 	the list. The user can either click on a student on the list or use the /add student/ button to
 	drop into the editor with the correct context.
 
 	in order to display the data, the controller must have an idea of how it's like. This is achieved
-	through binding the data structures to the ones of the ~Service~ classes:
+	through binding the data the internal structures to the ones of the ~Service~ classes:
 	#+BEGIN_SRC java
 	  public void initialize() {
 		  students = new SimpleObjectProperty<>(observableArrayList()); 
@@ -94,7 +94,7 @@ controller
 	those of the underlying services. These will be where the list and other components will draw
 	data from.
 
-	the list view of students can be sorted. This is made possible by have a filtered list sit on
+	the list view of students can be sorted. This is made possible by having a filtered list sit on
 	top of the ArrayList of students. The list view draw its data from the filtered list instead of
 	the underlying ArrayList:
 	#+BEGIN_SRC java
@@ -109,18 +109,18 @@ controller
 	  }
 	#+END_SRC
 
-	~MainContorller~ class also has methods to tell the services to sync their data with server as
-	well as ways to update the bottom status area. Which are used by itself and the "other part" of
-	the class
+	~MainContorller~ class also has methods to tell the services to sync their data with the server
+	as well as ways to update the bottom status area. Which are used by the class itself and the
+	"other part" of the class
 
 *** editor
-	the groupping editor components is made explicit in by the nested class ~MainController.Editor~.
-	In addition, the ~Editor~ class also maintains a instance of student currently being view and
-	modified. This student object is obtained either through deep copying an existing Student
-	object, or creating a new one. All the updates will immediately update this student object which
-	the viewable components will use as the source of information when they perform their
-	updates. this will make sure that what the user sees will always be up-to-date with the
-	in-momery representation.
+	the groupping of editor components is made explicit in by the nested class
+	~MainController.Editor~. In addition, the ~Editor~ class also maintains an instance of student
+	currently being view or modified. This student object is obtained either through deep copying an
+	existing Student object from the list, or creating a new one. All the updates to the student
+	will immediately update the student object which the viewable components will use as the source
+	of their content when they perform their updates. This will make sure that what the user sees
+	will always be up-to-date with the in-momery representation.
 
 	inside this class, the components are grouped into another layer of logical groupping. A
 	component can be editable, which are the components that have to do with updating the student;
@@ -178,7 +178,7 @@ controller
 		initUpdateMap();
 	 #+END_SRC
 
-	these groupings are once again made explicit two maps two maps that map components to an
+	these groupings are once again made explicit with two maps that map a component to an
 	operation:
 	 #+BEGIN_SRC java
 		private void registerEditables() { // table of operation to extract information out of a component
@@ -236,9 +236,9 @@ controller
 		}
 	#+END_SRC
 	this is done to make sure that:
-	1) there are not a lot methods with arbitary names, making the association between a component
-       and an operation clear
-	2) ability to iterate through and apply operations in batch like this: 
+	1) there won't be a lot methods with arbitary names. Making the association between a component
+       and an operation clear and in one place
+	2) ability to iterate through and apply operations in batch like so:
 	#+BEGIN_SRC java
 		private void saveChangesLocally() {
 			 this.operationMap.forEach((component, operation) -> operation.accept(component));
@@ -254,26 +254,27 @@ controller
 		 }
 	#+END_SRC
 	the above code is a lot easier to manage and reason with than having a lot of update calls
-	throughout the entire file
+	throughout the entire class
 
 *** forms
-	despite best efforts, there are still a few components still are event-based and are not handled
-	together with the rest of the components in the maps. Most of these are clickable components for
-	updating for aggregated types which is handled through dialog *forms*. 
+	despite best efforts, there are still a few components which are event-based and are not handled
+	together with the rest of the components in the maps (denoted with NO_OP when mapping). Most of
+	these are clickable components for updating aggregated types which is handled through dialog
+	*forms*.
 
 	the rest of the package is focused on the forms. They are dialog boxes with interactable
-	components that prompt users to enter formation about a aggregate type. there a few reasons why
-	this is better than having dedicated input area on the main editor area:
+	components that prompt users to enter information about an aggregate type. There are a few
+	reasons why this is better than having dedicated input area on the main editor area:
 	1) they are very complex and take up a lot of space
-	2) its easier to implement atomic update (partial update could leave the agregate type in a
+	2) its easier to implement atomic update (partial update could leave an agregate type in a
        corrupted state)
 	3) clear separation make the code easier to maintain
 	4) inheritance and code reuse
-	   
+
 	all of the code for forms lives within the ~form~ subpackage. Just like before, they all inherit
 	from an abstract generic super class ~BasicForm.java~ that provide common functionalities
 	(exception handling and atomic update), and defines common interfaces (ability to specify
-	initial value). Take the exception handling part for example:
+	initial value). Take the exception handling portion for example:
 	#+BEGIN_SRC java
 	  private void createConvertor() {
 		  this.setResultConverter(dialogButton -> {
@@ -293,25 +294,25 @@ controller
 		  });
 	  }
 	#+END_SRC
-	this is functionality present in every form. This will just put the exceptions (with custom
-	messages) into a dialog box for the user to see, and keep the form alive if there are
-	exceptions.
+	this is shared trait presents in every form. All it does is puting the exceptions (with custom
+	messages) into a dialog box for the user to see, keep the form alive and not update the student
+	object of the editor.
 
-	the inheritance tree is the split in to two branches:
+	the inheritance tree is then split in to two branches:
 	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
-       has method for quickly adding prompts and input field to it
+       has method for quickly adding prompts and input field to the pane
 	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
-       border pane
+       border pane instead
 
-	both of them are abstract and generic and are indented to be extended for different types
+	both of them are abstract/generic and are indented to be extended for different types
 
-	the last layer of the inheritance tree are the concrete classes. They setup the components and
-	provide implementation for abstract interfaces defined in ~BasicForm~
+	the last layer of the inheritance tree are the concrete classes. They setup the UI components
+	and provide implementation specific to their type for abstract interfaces defined in ~BasicForm~
 
 	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
 	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
 	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
-	it means is I can write code like this:
+	it means is that I can write code like this:
 	#+BEGIN_SRC java
 	  public void showMinorForm() {
 		  FormBuilder.buildA(new MinorForm())
@@ -320,22 +321,5 @@ controller
 				  .useSetter(student::setMinor)
 				  .onSucceed(this::updateViewableComponents)
 				  .buildAndShow();
-	  }
-	  private void createConvertor() {
-		  this.setResultConverter(dialogButton -> {
-			  if (dialogButton == confirmButtonType) {
-				  T returnObject = submitObjectCreationStrategy().get();
-				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
-				  boolean encounteredError = exceptions.size() > 0;
-
-				  if(!encounteredError)
-					  return returnObject;
-
-				  showErrorDialog();
-				  throw new RuntimeException("please ignore:" +
-						  " this is a place holder exception to keep the dialog alive");
-			  }
-			  return null;
-		  });
 	  }
 	#+END_SRC
