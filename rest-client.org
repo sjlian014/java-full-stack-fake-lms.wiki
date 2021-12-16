@@ -228,4 +228,4 @@
 	3) deserialize one of a type
 	4) deserialize many of a type
 
-	next layer: *client-side serivce layer*
+	next layer: [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/client-side-service][client-side service]]

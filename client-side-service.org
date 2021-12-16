@@ -136,4 +136,4 @@
    additionally, the exposed api's of this layer generally also take in a callback which is
    necessary to update the UI components since /javafx/ uses a single thread design.
 
-   the last layer: *client-side controller layer*
+   the last layer: [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/client-side-controller][client-side controller]]

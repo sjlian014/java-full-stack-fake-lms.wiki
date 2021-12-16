@@ -72,4 +72,4 @@
    Exception internally and send a error response back to the client (e.g. 404 not found).
 
    next layer is going to be the consumer of this api's, and the lowerest layer of the frontend:
-   *rest client layer*
+   [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/rest-client][rest client]]

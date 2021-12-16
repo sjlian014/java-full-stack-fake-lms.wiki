@@ -47,9 +47,9 @@
    form of validation, and throws exceptions on errors. These exceptions will then travel down the
    layers until they get handle (by logic within the client).
 
-   here I also employed the dto pattern by using the /CourseRequest/ object instead of the model
+   here I also employed the dto design pattern by using the /CourseRequest/ object instead of the model
    type that is stored in the database. I didn't keep consistent this practice with /student/,
    /majors/, and /minors/. It turned out to be a unfortunate mistake, since I ran into problems with
    endless self-referencial serialization as I tried to do object relationship mappings.
 
-   next layer: *controller layer*
+   next layer: [[https://github.com/sjlian014/java-full-stack-fake-lms/wiki/server-side-controller][server-side controller]]
