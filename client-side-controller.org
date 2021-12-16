@@ -1,0 +1,517 @@
+* client-side controller
+  *this is the layer that controls the UI and translates user actions into correct calls to lower
+   layers*
+
+** files
+   #+BEGIN_SRC
+controller
+├── form
+│   ├── BasicForm.java
+│   ├── ConfirmDialogBuilder.java
+│   ├── EmailAddressForm.java
+│   ├── FormBuilder.java
+│   ├── InputForm.java
+│   ├── ListViewForm.java
+│   ├── MailingAddressForm.java
+│   ├── MajorForm.java
+│   ├── MinorForm.java
+│   ├── PhoneNumberForm.java
+│   └── SemesterForm.java
+└── MainController.java
+   #+END_SRC
+
+** implementation
+   this is the messy part as this is the UI code. We'll break it up into three parts:
+
+*** MainController
+	~MainController~ is the class that control what is seen on the main scene. This the typical
+	layout of the GUI: 
+	#+BEGIN_SRC text
+	  editor active:
+		+----------------------------------------------------+
+		|----------------------------------------------------|
+		| list      | editor area                  | raw     |
+		| of        |                              | json    |
+		| students  |                              | preview |
+		|           |                              |         |
+		|           |                              |         |
+		|           |                              |         |
+		|           |                              |         |
+		|-----------|------------------------------|         |
+		| list ops  | editor ops                   |         |
+		|----------------------------------------------------|
+		+----------------------------------------------------+
+
+	  editor inactive:
+		+----------------------------------------------------+
+		|----------------------------------------------------|
+		| list      |                                        |
+		| of        |                                        |
+		| students  |                                        |
+		|           |                                        |
+		|           |                                        |
+		|           |                                        |
+		|           |                                        |
+		|-----------|                                        |
+		| list ops  |                                        |
+		|----------------------------------------------------|
+		+----------------------------------------------------+
+	#+END_SRC
+	(note that the bottom empty row is the status area, and the top is a menu bar)
+
+	the scene can be separated two logical parts:
+	1) the unmanaged part: /list view of students/, /list operations/, /status area/, and /menu
+       bar/ belongs to this part
+	2) the editor area: a logical groupping of components that together do the task of editing(be it
+       create, modifying or viewing) a single student
+
+	first we'll take a look at the unmanged part:
+*** the list, the data, and the status area
+	The most prominent part of the unmanaged area is the student list view to the left of the
+	scene. It presents to the users a list of students and some buttons and components related to
+	the list. The user can either click on a student on the list or use the /add student/ button to
+	drop into the editor with the correct context.
+
+	in order to display the data, the controller must have an idea of how it's like. This is achieved
+	through binding the data structures to the ones of the ~Service~ classes:
+	#+BEGIN_SRC java
+	  public void initialize() {
+		  students = new SimpleObjectProperty<>(observableArrayList()); 
+		  studentSource = new StudentService(students); // this will bind students to the list within StudentSource
+
+		  majors = new SimpleObjectProperty<>(observableArrayList());
+		  majorSource = new MajorService(majors); // same as above
+
+		  minors = new SimpleObjectProperty<>(observableArrayList());
+		  minorSource = new MinorService(minors); // same as above
+
+		  editor = new Editor(); // unrelated stuff
+
+		//...
+		}
+	#+END_SRC
+	this makes sure the data structures within the ~MainController~ class are always in sync with
+	those of the underlying services. These will be where the list and other components will draw
+	data from.
+
+	the list view of students can be sorted. This is made possible by have a filtered list sit on
+	top of the ArrayList of students. The list view draw its data from the filtered list instead of
+	the underlying ArrayList:
+	#+BEGIN_SRC java
+	  // ...
+	  viewableStudents = new SimpleObjectProperty<>(new FilteredList<>(students.get())); // the actual list that will be shown, after a filter is applied
+	  listFilter = viewableStudents.get().predicateProperty(); // extracting the filter
+	  studentListView.itemsProperty().bind(viewableStudents);
+	  // ...
+	  @FXML
+	  private void applyStudentFilter() {
+		  listFilter.set((student) -> StudentSearcher.matchStudent(student, searchBarTF.getText())); //StudentSearcher is located inside of the util package
+	  }
+	#+END_SRC
+
+	~MainContorller~ class also has methods to tell the services to sync their data with server as
+	well as ways to update the bottom status area. Which are used by itself and the "other part" of
+	the class
+
+*** editor
+	the groupping editor components is made explicit in by the nested class ~MainController.Editor~.
+	In addition, the ~Editor~ class also maintains a instance of student currently being view and
+	modified. This student object is obtained either through deep copying an existing Student
+	object, or creating a new one. All the updates will immediately update this student object which
+	the viewable components will use as the source of information when they perform their
+	updates. this will make sure that what the user sees will always be up-to-date with the
+	in-momery representation.
+
+	inside this class, the components are grouped into another layer of logical groupping. A
+	component can be editable, which are the components that have to do with updating the student;
+	or viewable, which are the ones that present information about the student to the user:
+	#+BEGIN_SRC java
+	  // ---------------- immutables ------------------
+		this.idView = editorIDLabel; // the id is never going to change for a given student
+
+		// ---------------- editables -------------------
+		// editable text components; they are also viewables
+		this.firstNameInput = editorFirstNameTF;
+		this.lastNameInput = editorLastNameTF;
+		this.middleNameInput = editorMiddleNameTF;
+		this.dobInput = editorDobDP;
+		this.doaInput = editorDoaDP;
+
+		// clickables
+		this.enrollmentStatus = editorEnrollmentCB;
+		ChoiceBoxUtil.mapEnum(EnrollmentStatus.class, enrollmentStatus);
+		this.mailingAddrMod = editorModifyMailingAddressButton;
+		this.mailingAddrDel = editorDeleteMailingAddressButton;
+		this.semesterMod = editorModifySemesterButton;
+		this.semesterDel = editorDeleteSemesterButton;
+		this.phoneNumAdd = editorAddPhoneNumberButton;
+		this.phoneNumMod = editorModifyPhoneNumberButton;
+		this.phoneNumDel = editorDeletePhoneNumberButton;
+		this.emailAddrAdd = editorAddEmailAddressButton;
+		this.emailAddrMod = editorModifyEmailAddressButton;
+		this.emailAddrDel = editorDeleteEmailAddressButton;
+		this.majorMod = editorModifyMajorButton;
+		this.majorDel = editorDeleteMajorButton;
+		this.minorMod = editorModifyMinorButton;
+		this.minorDel = editorDeleteMinorButton;
+
+
+		// ---------------- viewables -------------------
+		// object property labels
+		this.mailingAddrView = mailingAddressLabel;
+		this.semesterView = semesterLabel;
+		this.rawView = rawTextArea;
+		this.majorView = editorMajorLabel;
+		this.minorView = editorMinorLabel;
+
+		// prompts
+		this.doaPrompt = doaPromptLabel;
+		this.dobPrompt = dobPromptLabel;
+
+		// selectors
+		this.emailAddressView = editorEmailAddressesLV;
+		this.phoneNumberView = editorPhoneNumbersLV;
+
+		operationMap = new HashMap<>();
+		registerEditables();
+		updateMap = new HashMap<>();
+		initUpdateMap();
+	 #+END_SRC
+
+	these groupings are once again made explicit two maps two maps that map components to an
+	operation:
+	 #+BEGIN_SRC java
+		private void registerEditables() { // table of operation to extract information out of a component
+			operationMap.put(firstNameInput, (self) -> {
+					String input = ((TextField)self).getText();
+					student.setFirstName((input.equals("")) ? null : input);
+				});
+			operationMap.put(lastNameInput, (self) -> {
+					String input = ((TextField)self).getText();
+					student.setLastName((input.equals("")) ? null : input);
+				});
+			//...
+			operationMap.put(dobInput, (self) -> {
+				  String input = ((DatePicker)self).getEditor().getText();
+				  if(input.isEmpty()) {
+					  dobPrompt.setText("");
+					  return;
+				  }
+				  try {
+					  student.setDob(Util.str2date(input));
+					  dobPrompt.setText("");
+				  } catch (InvalidDateException e) {
+					  dobPrompt.setText("invalid dob!");
+				  }
+				});
+			operationMap.put(enrollmentStatus, (self) -> {
+				  var tmp = ((ChoiceBox<Pair<String, EnrollmentStatus>>) self).getValue();
+				  student.setCurrentStatus((tmp == null) ? null : tmp.getValue());
+				});
+			operationMap.put(mailingAddrMod, NO_OP); // handled by listener
+			operationMap.put(mailingAddrDel, NO_OP); // handled by listener
+			// ...
+		}
+
+		private void initUpdateMap() { // table of operations to update a component
+			updateMap.put(mailingAddrView, (self) -> {
+					((Label)self).setText(
+						  Optional.ofNullable(student.getMailingAddress()).map(MailingAddress::toString).orElse("-")
+				  );
+				});
+			updateMap.put(semesterView, (self) -> {
+				  ((Label)self).setText(
+						  Optional.ofNullable(student.getStartSemester()).map((Semester::toString)).orElse("-")
+				  );
+				});
+			//...
+			updateMap.put(dobInput, (self) -> {
+				((DatePicker) self).getEditor().setText(
+						Optional.ofNullable(student.getDob()).map(Util::date2str).orElse("")
+				  );
+				});
+			//...
+			updateMap.put(doaPrompt, NO_OP); // event based
+			updateMap.put(dobPrompt, NO_OP); // event based
+		}
+	#+END_SRC
+	this is done to make sure that:
+	1) there are not a lot methods with arbitary names, making the association between a component
+       and an operation clear
+	2) ability to iterate through and apply operations in batch like this: 
+	#+BEGIN_SRC java
+		private void saveChangesLocally() {
+			 this.operationMap.forEach((component, operation) -> operation.accept(component));
+		 }
+
+		 private void updateViewableComponents() {
+			 this.updateMap.forEach((component, operation) -> operation.accept(component));
+		 }
+
+		 public void commitChanges(){
+			 saveChangesLocally();
+			 updateViewableComponents();
+		 }
+	#+END_SRC
+	the above code is a lot easier to manage and reason with than having a lot of update calls
+	throughout the entire file
+
+*** forms
+	despite best efforts, there are still a few components still are event-based and are not handled
+	together with the rest of the components in the maps. Most of these are clickable components for
+	updating for aggregated types which is handled through dialog *forms*. 
+
+	the rest of the package is focused on the forms. They are dialog boxes with interactable
+	components that prompt users to enter formation about a aggregate type. there a few reasons why
+	this is better than having dedicated input area on the main editor area:
+	1) they are very complex and take up a lot of space
+	2) its easier to implement atomic update (partial update could leave the agregate type in a
+       corrupted state)
+	3) clear separation make the code easier to maintain
+	4) inheritance and code reuse
+	   
+	all of the code for forms lives within the ~form~ subpackage. Just like before, they all inherit
+	from an abstract generic super class ~BasicForm.java~ that provide common functionalities
+	(exception handling and atomic update), and defines common interfaces (ability to specify
+	initial value). Take the exception handling part for example:
+	#+BEGIN_SRC java
+	  private void createConvertor() {
+		  this.setResultConverter(dialogButton -> {
+			  if (dialogButton == confirmButtonType) {
+				  T returnObject = submitObjectCreationStrategy().get();
+				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
+				  boolean encounteredError = exceptions.size() > 0;
+
+				  if(!encounteredError)
+					  return returnObject;
+
+				  showErrorDialog();
+				  throw new RuntimeException("please ignore:" +
+						  " this is a place holder exception to keep the dialog alive");
+			  }
+			  return null;
+		  });
+	  }
+	#+END_SRC
+	this is functionality present in every form. This will just put the exceptions (with custom
+	messages) into a dialog box for the user to see, and keep the form alive if there are
+	exceptions.
+
+	the inheritance tree is the split in to two branches:
+	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
+       has method for quickly adding prompts and input field to it
+	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
+       border pane
+
+	both of them are abstract and generic and are indented to be extended for different types
+
+	the last layer of the inheritance tree are the concrete classes. They setup the components and
+	provide implementation for abstract interfaces defined in ~BasicForm~
+
+	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
+	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
+	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
+	it means is I can write code like this:
+	#+BEGIN_SRC java
+	  public void showMinorForm() {
+		  FormBuilder.buildA(new MinorForm())
+				  .initialValue(minors.getValue())
+				  .useGetter(student::getMinor)
+				  .useSetter(student::setMinor)
+				  .onSucceed(this::updateViewableComponents)
+				  .buildAndShow();
+	  }
+	  private void createConvertor() {
+		  this.setResultConverter(dialogButton -> {
+			  if (dialogButton == confirmButtonType) {
+				  T returnObject = submitObjectCreationStrategy().get();
+				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
+				  boolean encounteredError = exceptions.size() > 0;
+
+				  if(!encounteredError)
+					  return returnObject;
+
+				  showErrorDialog();
+				  throw new RuntimeException("please ignore:" +
+						  " this is a place holder exception to keep the dialog alive");
+			  }
+			  return null;
+		  });
+	  }
+	#+END_SRC
+	this is functionality present in every form. This will just put the exceptions (with custom
+	messages) into a dialog box for the user to see, and keep the form alive if there are
+	exceptions.
+
+	the inheritance tree is the split in to two branches:
+	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
+       has method for quickly adding prompts and input field to it
+	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
+       border pane
+
+	both of them are abstract and generic and are indented to be extended for different types
+
+	the last layer of the inheritance tree are the concrete classes. They setup the components and
+	provide implementation for abstract interfaces defined in ~BasicForm~
+
+	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
+	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
+	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
+	it means is I can write code like this:
+	#+BEGIN_SRC java
+	  public void showMinorForm() {
+		  FormBuilder.buildA(new MinorForm())
+				  .initialValue(minors.getValue())
+				  .useGetter(student::getMinor)
+				  .useSetter(student::setMinor)
+				  .onSucceed(this::updateViewableComponents)
+				  .buildAndShow();
+	  }
+	  private void createConvertor() {
+		  this.setResultConverter(dialogButton -> {
+			  if (dialogButton == confirmButtonType) {
+				  T returnObject = submitObjectCreationStrategy().get();
+				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
+				  boolean encounteredError = exceptions.size() > 0;
+
+				  if(!encounteredError)
+					  return returnObject;
+
+				  showErrorDialog();
+				  throw new RuntimeException("please ignore:" +
+						  " this is a place holder exception to keep the dialog alive");
+			  }
+			  return null;
+		  });
+	  }
+	#+END_SRC
+	this is functionality present in every form. This will just put the exceptions (with custom
+	messages) into a dialog box for the user to see, and keep the form alive if there are
+	exceptions.
+
+	the inheritance tree is the split in to two branches:
+	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
+       has method for quickly adding prompts and input field to it
+	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
+       border pane
+
+	both of them are abstract and generic and are indented to be extended for different types
+
+	the last layer of the inheritance tree are the concrete classes. They setup the components and
+	provide implementation for abstract interfaces defined in ~BasicForm~
+
+	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
+	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
+	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
+	it means is I can write code like this:
+	#+BEGIN_SRC java
+	  public void showMinorForm() {
+		  FormBuilder.buildA(new MinorForm())
+				  .initialValue(minors.getValue())
+				  .useGetter(student::getMinor)
+				  .useSetter(student::setMinor)
+				  .onSucceed(this::updateViewableComponents)
+				  .buildAndShow();
+	  }
+	  private void createConvertor() {
+		  this.setResultConverter(dialogButton -> {
+			  if (dialogButton == confirmButtonType) {
+				  T returnObject = submitObjectCreationStrategy().get();
+				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
+				  boolean encounteredError = exceptions.size() > 0;
+
+				  if(!encounteredError)
+					  return returnObject;
+
+				  showErrorDialog();
+				  throw new RuntimeException("please ignore:" +
+						  " this is a place holder exception to keep the dialog alive");
+			  }
+			  return null;
+		  });
+	  }
+	#+END_SRC
+	this is functionality present in every form. This will just put the exceptions (with custom
+	messages) into a dialog box for the user to see, and keep the form alive if there are
+	exceptions.
+
+	the inheritance tree is the split in to two branches:
+	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
+       has method for quickly adding prompts and input field to it
+	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
+       border pane
+
+	both of them are abstract and generic and are indented to be extended for different types
+
+	the last layer of the inheritance tree are the concrete classes. They setup the components and
+	provide implementation for abstract interfaces defined in ~BasicForm~
+
+	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
+	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
+	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
+	it means is I can write code like this:
+	#+BEGIN_SRC java
+	  public void showMinorForm() {
+		  FormBuilder.buildA(new MinorForm())
+				  .initialValue(minors.getValue())
+				  .useGetter(student::getMinor)
+				  .useSetter(student::setMinor)
+				  .onSucceed(this::updateViewableComponents)
+				  .buildAndShow();
+	  }
+	  private void createConvertor() {
+		  this.setResultConverter(dialogButton -> {
+			  if (dialogButton == confirmButtonType) {
+				  T returnObject = submitObjectCreationStrategy().get();
+				  submitConvertorTasks().forEach((task) -> countException(task, returnObject));
+				  boolean encounteredError = exceptions.size() > 0;
+
+				  if(!encounteredError)
+					  return returnObject;
+
+				  showErrorDialog();
+				  throw new RuntimeException("please ignore:" +
+						  " this is a place holder exception to keep the dialog alive");
+			  }
+			  return null;
+		  });
+	  }
+	#+END_SRC
+	this is functionality present in every form. This will just put the exceptions (with custom
+	messages) into a dialog box for the user to see, and keep the form alive if there are
+	exceptions.
+
+	the inheritance tree is the split in to two branches:
+	1) ~InputForm~ is the basic /prompt label/ plus /text field/ design. It sets up a grid pane and
+       has method for quickly adding prompts and input field to it
+	2) ~ListViewForm~ features a list view that can be used to select an item from a list. It uses a
+       border pane
+
+	both of them are abstract and generic and are indented to be extended for different types
+
+	the last layer of the inheritance tree are the concrete classes. They setup the components and
+	provide implementation for abstract interfaces defined in ~BasicForm~
+
+	lastly, for the sake of mainitainability and code reusability, I have define a ~FomrBuilder~
+	class to encapsulate the logic of creating and configuring these forms (it also checks for basic
+	mistakes in configuration and throws runtime eceptions if it finds one). In the end what
+	it means is I can write code like this:
+	#+BEGIN_SRC java
+	  public void showMinorForm() {
+		  FormBuilder.buildA(new MinorForm())
+			  .initialValue(minors.getValue())
+			  .useGetter(student::getMinor)
+			  .useSetter(student::setMinor)
+			  .onSucceed(this::updateViewableComponents)
+			  .buildAndShow();
+	  }
+
+	  public void showMailingAddressForm() {
+		  FormBuilder.buildA(new MailingAddressForm())
+			  .useSetter(student::setMailingAddress)
+			  .useGetter(student::getMailingAddress)
+			  .onSucceed(this::commitChanges)
+			  .initialValue(Optional.ofNullable(student.getMailingAddress()).orElse(new MailingAddress()))
+			  .buildAndShow();
+	  }
+	#+END_SRC
